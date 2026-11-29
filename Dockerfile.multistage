@@ -1,0 +1,47 @@
+
+# ==========================================
+# Stage 1: Builder Stage
+# Used to build the packages and application
+# ==========================================
+
+FROM node:24 AS builder
+
+# Create app directory and set it as working directory
+WORKDIR /app
+
+# Copy all application code
+COPY . .
+
+# Install all packages
+RUN npm install --legacy-peer-deps
+
+# Build the application and create /dist folder
+RUN npm run build
+
+# ============ STAGE 1 COMPLETE ============
+
+
+# ==========================================
+# Stage 2: Runner Stage
+# Used to run the application from builder stage
+# ==========================================
+
+FROM node:24-alpine AS runner
+
+WORKDIR /app
+
+# Copy package.json
+COPY package.json .
+
+# Install Vite globally
+RUN npm install -g vite
+
+# Copy production build from builder stage
+COPY --from=builder /app/dist ./dist
+
+# Expose application port
+EXPOSE 4173
+
+# Start Vite preview server
+CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+
